@@ -16,7 +16,10 @@ if (lines.length < 2) {
 }
 
 let foundUrl = null;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--no-sandbox', '--disable-setuid-sandbox'],
+});
 
 try {
   const context = await browser.newContext({
@@ -34,11 +37,15 @@ try {
   page.on('response', (res) => {
     const url = res.url();
     const status = res.status();
+    if (url.includes('.m3u8')) {
+      console.log(`Thấy response .m3u8 [${status}]:`, url);
+    }
     if (!foundUrl && status === 200 && url.includes('.m3u8')) {
       foundUrl = url;
     }
   });
 
+  console.log('Đang mở trang:', targetUrl);
   await page.goto(targetUrl, {
     waitUntil: 'domcontentloaded',
     timeout: 30000,
@@ -47,6 +54,7 @@ try {
   await page.waitForTimeout(8000);
 
   if (!foundUrl) {
+    console.log('Chưa có .m3u8, thử click màn hình...');
     await page.mouse.click(220, 480);
     await page.waitForTimeout(7000);
   }
